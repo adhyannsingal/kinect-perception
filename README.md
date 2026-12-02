@@ -84,3 +84,19 @@ Use a new output path for each run. See the [run guide](docs/PHASE1.md),
 [build specification](docs/specs/PHASE_1_KINECT_PERCEPTION_SPEC.md).
 Outputs describe observed geometry, confidence proxies and unknown space; they
 do not establish rover safety or enable motion.
+
+## Crater detection development
+
+The [crater algorithm and data guide](docs/CRATER_DEVELOPMENT.md) describes the
+geometry baseline, analytic occlusion fixtures, area evaluation, optional depth
+segmentation network, real-data annotation/fine-tuning and the next Kinect test.
+All development commands work without a connected Kinect. Start with:
+
+```bash
+python scripts/crater_detection.py sweep --output crater_runs/sweep
+```
+
+The neural-network tools use optional `requirements-crater.txt`. Learned outputs
+are advisory proposals in replay/live JSON; measured evidence remains authoritative.
+See the [offline results](docs/CRATER_OFFLINE_REPORT.md) for known misses. Physical
+crater detection remains unqualified.

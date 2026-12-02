@@ -1,0 +1,2 @@
+# Optional neural-network tooling; Phase 1 and analytic evaluation do not import it.
+torch>=2.6,<3

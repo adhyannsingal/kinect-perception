@@ -30,7 +30,7 @@ def positive_int(value):
 
 
 class RunOutput:
-    def __init__(self, directory, config, mode):
+    def __init__(self, directory, config, mode, crater_model=None, crater_threshold=0.8):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=False)
         config.save(self.directory / "effective_config.json")
@@ -38,11 +38,30 @@ class RunOutput:
                     config_id=config.config_id, started_utc=datetime.now(timezone.utc).isoformat(),
                     classification="terrain evidence only; physical qualification separate"))
         self._previous_publish = None
+        self.config = config
+        self.crater_threshold = crater_threshold
+        self.crater_model = None
+        if crater_model:
+            from kinect.crater.learning import load_model
+            self.crater_model, checkpoint = load_model(crater_model)
+            write_json(self.directory / "crater_model.json", dict(
+                architecture=checkpoint["architecture"], preprocessing=checkpoint["preprocessing"],
+                training_domains=checkpoint["training_domains"], physical_qualification=False,
+                threshold=crater_threshold))
 
     def write(self, frame, result):
         published = time.monotonic()
         result.health["grid_publication_interval_s"] = published - self._previous_publish if self._previous_publish else None
         self._previous_publish = published
+        if self.crater_model is not None:
+            inference_started = time.monotonic()
+            from kinect.crater.learning import predict
+            from kinect.crater.runtime import learned_proposals
+            result.metadata["learned_crater_proposals"] = learned_proposals(
+                result, predict(self.crater_model, frame.depth_raw), self.config, self.crater_threshold)
+            inference_duration = time.monotonic() - inference_started
+            result.health["learned_inference_time_s"] = inference_duration
+            result.health["processing_output_age_s"] += inference_duration
         result.export(self.directory / f"{frame.sequence_id:08d}.json")
         write_json(self.directory / "health.json", result.health)
 
@@ -57,7 +76,7 @@ def process_replay(args):
     replay = SessionReplay(args.session)
     config = replay.config
     pipeline = TerrainPipeline(config, accumulate=args.accumulate)
-    output = RunOutput(args.output, config, "replay")
+    output = RunOutput(args.output, config, "replay", args.crater_model, args.crater_threshold)
     viewer = None
     if args.display:
         from kinect.terrain.visualization import TerrainViewer
@@ -105,7 +124,8 @@ def process_replay(args):
 def live(args):
     config = TerrainConfig.load(args.config)
     session_id = args.session_id or str(uuid.uuid4())
-    output = RunOutput(args.output, config, "live_record" if args.command == "record" else "live")
+    output = RunOutput(args.output, config, "live_record" if args.command == "record" else "live",
+                       getattr(args, "crater_model", None), getattr(args, "crater_threshold", 0.8))
     pipeline = TerrainPipeline(config, accumulate=args.accumulate)
     output.heartbeat("INITIALIZING", "starting bounded latest-frame source")
     viewer = None
@@ -182,6 +202,8 @@ def main(argv=None):
         command.add_argument("--max-timeouts", type=positive_int, default=10)
         command.add_argument("--no-rgb", action="store_true")
     for command in (replay, commands.choices["live"], commands.choices["record"]):
+        command.add_argument("--crater-model", type=Path, help="optional advisory depth CNN checkpoint")
+        command.add_argument("--crater-threshold", type=float, default=0.8, help="uncalibrated proposal score threshold")
         command.add_argument("--display", action="store_true")
         command.add_argument("--cloud", action="store_true", help="also show Open3D; requires --display")
         command.add_argument("--accumulate", action="store_true", help="separate stationary history; hazards persist until reset")
@@ -199,6 +221,8 @@ def main(argv=None):
         command.add_argument("--fps", type=float, default=10, help="NPY assigned playback cadence; not measured capture time")
     args = parser.parse_args(argv)
     try:
+        if hasattr(args, "crater_threshold") and not 0 < args.crater_threshold <= 1:
+            parser.error("--crater-threshold must be in (0,1]")
         if getattr(args, "cloud", False) and not args.display:
             parser.error("--cloud requires --display")
         if args.command == "config-template":
@@ -263,7 +287,7 @@ def main(argv=None):
                                 capture_time_is_receive_proxy=False, source=legacy.source)
                             writer.write(frame)
                             i += 1
-    except (ValueError, OSError, RuntimeError, KeyError, TypeError, EOFError) as error:
+    except (ValueError, OSError, RuntimeError, KeyError, TypeError, EOFError, ImportError) as error:
         parser.exit(1, f"error: {error}\n")
 
 

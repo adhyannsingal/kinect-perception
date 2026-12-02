@@ -5,3 +5,7 @@ __pycache__/
 # Captured frames can be large and may contain private scenes.
 sample_data/*.png
 sample_data/*.npy
+
+# Crater datasets, checkpoints and experiment exports (keep manifests/reports explicitly).
+crater_runs/
+*.pt
