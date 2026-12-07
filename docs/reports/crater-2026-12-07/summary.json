@@ -1,0 +1,200 @@
+{
+  "baseline": {
+    "cases": 42,
+    "by_kind": {
+      "recess": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.2777777777777778,
+        "hazard_coverage_mean": 0.09375346875346875,
+        "false_ground_max_m2": 0.17000000000000004,
+        "useful_support_mean": 0.6638559263280862,
+        "false_alert_max_m2": 0.20000000000000004
+      },
+      "bowl": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.07692307692307693,
+        "hazard_coverage_mean": 0.012820512820512822,
+        "false_ground_max_m2": 0.32000000000000006,
+        "useful_support_mean": 0.6573695702309956,
+        "false_alert_max_m2": 0.0
+      },
+      "edge": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.0,
+        "hazard_coverage_mean": 0.0,
+        "false_ground_max_m2": 0.24000000000000005,
+        "useful_support_mean": 0.9306083187219949,
+        "false_alert_max_m2": 0.0
+      },
+      "flat": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.6417151162790699,
+        "false_alert_max_m2": 0.0
+      },
+      "dropout": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.2700000000000001,
+        "useful_support_mean": 0.6652576797678831,
+        "false_alert_max_m2": 0.0
+      },
+      "raised": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.7013492562839775,
+        "false_alert_max_m2": 0.0
+      },
+      "ramp": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.6994417241854833,
+        "false_alert_max_m2": 0.0
+      }
+    },
+    "processing_age_s": {
+      "p95": 0.069797506602481,
+      "p99": 0.0742583573865704,
+      "maximum": 0.07693570898845792
+    }
+  },
+  "revised": {
+    "cases": 42,
+    "by_kind": {
+      "recess": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.9440559440559441,
+        "hazard_coverage_mean": 0.6206108706108706,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.4410070346880291,
+        "false_alert_max_m2": 0.21000000000000005
+      },
+      "bowl": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.8134328358208955,
+        "hazard_coverage_mean": 0.5071819063934756,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.425666006557155,
+        "false_alert_max_m2": 0.0
+      },
+      "edge": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.0,
+        "hazard_coverage_mean": 0.0,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.6119228521332554,
+        "false_alert_max_m2": 0.0
+      },
+      "flat": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.4440406976744186,
+        "false_alert_max_m2": 0.0
+      },
+      "dropout": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.4388513222069435,
+        "false_alert_max_m2": 0.0
+      },
+      "raised": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.4343082276759329,
+        "false_alert_max_m2": 0.0
+      },
+      "ramp": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.45004723222931703,
+        "false_alert_max_m2": 0.0
+      }
+    },
+    "processing_age_s": {
+      "p95": 0.0787416878156364,
+      "p99": 0.08164455466205253,
+      "maximum": 0.08321124990470707
+    }
+  },
+  "validation": {
+    "cases": 70,
+    "by_kind": {
+      "recess": {
+        "hazard_coverage_min": 0.5,
+        "hazard_coverage_max": 0.9523809523809523,
+        "hazard_coverage_mean": 0.731477873977874,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.41442752916677056,
+        "false_alert_max_m2": 0.04000000000000001
+      },
+      "bowl": {
+        "hazard_coverage_min": 0.16666666666666666,
+        "hazard_coverage_max": 0.7407407407407407,
+        "hazard_coverage_mean": 0.5614733788854523,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.44002363530250654,
+        "false_alert_max_m2": 0.010000000000000002
+      },
+      "edge": {
+        "hazard_coverage_min": 0.0,
+        "hazard_coverage_max": 0.0,
+        "hazard_coverage_mean": 0.0,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.588156663169779,
+        "false_alert_max_m2": 0.0
+      },
+      "flat": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.43222141971242134,
+        "false_alert_max_m2": 0.0
+      },
+      "dropout": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.39417157779425044,
+        "false_alert_max_m2": 0.0
+      },
+      "raised": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.40959038985051394,
+        "false_alert_max_m2": 0.0
+      },
+      "ramp": {
+        "hazard_coverage_min": null,
+        "hazard_coverage_max": null,
+        "hazard_coverage_mean": null,
+        "false_ground_max_m2": 0.0,
+        "useful_support_mean": 0.44944359210784474,
+        "false_alert_max_m2": 0.0
+      }
+    },
+    "processing_age_s": {
+      "p95": 0.0940532979206182,
+      "p99": 0.15691820620093513,
+      "maximum": 0.2135274161119014
+    }
+  }
+}

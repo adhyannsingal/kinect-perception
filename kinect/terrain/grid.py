@@ -35,9 +35,11 @@ def summary_labels(grid):
     labels = np.full(grid["point_count"].shape, "UNKNOWN", dtype="<U20")
     labels[grid["observed_support"]] = "OBSERVED_GROUND"
     total = np.zeros(labels.shape, dtype=int)
-    for field, name in (("raised_evidence", "RAISED"), ("negative_evidence", "NEGATIVE"), ("edge_evidence", "EDGE")):
-        labels[grid[field]] = name
-        total += grid[field]
+    for mask, name in ((grid["raised_evidence"], "RAISED"),
+                       (grid["negative_evidence"] | grid.get("reference_negative_evidence", False), "NEGATIVE"),
+                       (grid["edge_evidence"], "EDGE")):
+        labels[mask] = name
+        total += mask
     labels[total > 1] = "MIXED"
     return labels
 
@@ -115,19 +117,12 @@ def build_grid(points, residuals, model, config, timestamp, reasons):
         measured_surface = ((grid["point_count"] >= config.minimum_cell_points) &
                             (grid["surface_return_coverage"] >= config.minimum_support_coverage))
         below = measured_surface & (grid["height_residual_m"] < -(config.depression_threshold_m + uncertainty))
-        support_components = list(components(grid["observed_support"]))
-        # Confirm visible depressions only when measured reference support
-        # surrounds the patch in >=3 quadrants inside the context radius.
-        for group in components(below):
-            center = group.mean(axis=0)
-            for support_cells in support_components:
-                delta = support_cells - center
-                near = np.linalg.norm(delta, axis=1) * config.resolution_m <= config.negative_context_radius_m
-                sectors = (delta[near, 0] >= 0).astype(int) * 2 + (delta[near, 1] >= 0)
-                if len(np.unique(sectors)) >= 3:
-                    grid["negative_evidence"][tuple(group.T)] = True
-                    grid["elevation_estimate_m"][tuple(group.T)] = grid["return_elevation_m"][tuple(group.T)]
-                    break
+        # The calibrated, seed-anchored reference plane already supplies the
+        # datum. Surrounding local support is not required to observe a lower
+        # surface (and cannot surround a broad or partly occluded depression).
+        # This is below-reference evidence, not proof of a closed crater outline.
+        grid["negative_evidence"] |= below
+        grid["elevation_estimate_m"][below] = grid["return_elevation_m"][below]
         # A missing return alone never establishes an edge. Require a measured
         # lower neighboring return or a visible below-support face in the cell.
         heights = grid["height_residual_m"]
@@ -152,8 +147,9 @@ def build_grid(points, residuals, model, config, timestamp, reasons):
 def observations_from(grid, config, sequence_id, timestamp):
     result = []
     for field, kind in (("raised_evidence", "RAISED_GEOMETRY"),
-                        ("negative_evidence", "VISIBLE_DEPRESSION"), ("edge_evidence", "MEASURED_EDGE")):
-        for cells in components(grid[field]):
+                        ("negative_evidence", "VISIBLE_DEPRESSION"), ("edge_evidence", "MEASURED_EDGE"),
+                        ("reference_negative_evidence", "ABSENT_REFERENCE_SUPPORT")):
+        for cells in components(grid.get(field, np.zeros_like(grid["observed_support"]))):
             rows, cols = cells.T
             x0 = config.bounds_xy_m[0] + cols.min() * config.resolution_m
             y0 = config.bounds_xy_m[2] + rows.min() * config.resolution_m
@@ -162,6 +158,11 @@ def observations_from(grid, config, sequence_id, timestamp):
             low, high = grid["elevation_min_m"][rows, cols], grid["elevation_max_m"][rows, cols]
             finite = np.isfinite(low) & np.isfinite(high)
             z0, z1 = (float(low[finite].min()), float(high[finite].max())) if finite.any() else (None, None)
+            reference_crossing = field == "reference_negative_evidence"
+            if reference_crossing:
+                # A ray proves absence at its plane crossing, not a measured
+                # lower-surface height or full crater depth at that location.
+                z0, z1 = None, None
             result.append(dict(
                 observation_id=f"{sequence_id}:{kind}:{len(result)}", type=kind,
                 source_sequence_id=sequence_id, source_timestamp=timestamp, frame_id="test_ground",
@@ -173,7 +174,8 @@ def observations_from(grid, config, sequence_id, timestamp):
                 observed_height_range_m=[z0, z1], supporting_cell_indices=cells.tolist(),
                 uncertainty_m=float(np.nanmax(grid["uncertainty_m"][rows, cols])) if finite.any() else None,
                 quality="visible extent only; touching geometry may be merged",
-                reason_codes=["MEASURED_GEOMETRY", "TOTAL_EXTENT_UNKNOWN_UNDER_OCCLUSION"]
+                reason_codes=["MEASURED_BELOW_REFERENCE_RAY" if reference_crossing else "MEASURED_GEOMETRY",
+                              "TOTAL_EXTENT_UNKNOWN_UNDER_OCCLUSION"]
             ))
     return result
 
@@ -190,7 +192,7 @@ class StationaryHistory:
             self.grid = {k: v.copy() for k, v in current.items()}
         elif usable:
             history = self.grid
-            for name in ("raised_evidence", "negative_evidence", "edge_evidence"):
+            for name in ("raised_evidence", "negative_evidence", "edge_evidence", "reference_negative_evidence"):
                 history[name] |= current[name]
             measured = current["observed_support"]
             for name in ("elevation_estimate_m", "spatial_support_coverage", "last_support_timestamp"):
@@ -210,7 +212,7 @@ class StationaryHistory:
         history["observed_support"][stale] = False
         history["unknown_reason"][stale] = "STALE"
         history["summary"] = summary_labels(history)
-        fields = ("observed_support", "raised_evidence", "negative_evidence", "edge_evidence",
+        fields = ("observed_support", "raised_evidence", "negative_evidence", "edge_evidence", "reference_negative_evidence",
                   "last_support_timestamp", "last_hazard_timestamp", "spatial_support_coverage",
                   "elevation_estimate_m", "elevation_min_m", "elevation_max_m", "unknown_reason", "summary")
         return {k: history[k].copy() for k in fields}

@@ -16,3 +16,16 @@
   verify the remote hash after pushing.
 - [ ] Physical follow-up: collect measured Kinect scenes, train on real data,
       evaluate held-out sessions and qualify usable range (requires hardware).
+
+## December 7 revision
+
+- [x] Remove local-surround requirement for measured below-reference surfaces.
+- [x] Add measured reference-crossing evidence and conservative sampled support.
+- [x] Rerun 42 development scenes and 70 additional geometry validation scenes.
+- [x] Train v3 calibrated-depth CNN and evaluate 70 held-out synthetic groups.
+- [x] Add measured-footprint truth export, headless inspection and physical protocol.
+- [x] Verify 76 software tests, model replay and artifact export.
+- [ ] Collect Kinect data at a measured fixed mount; qualify sensing envelope.
+- [ ] Fine-tune and evaluate independent physical sessions before motion integration.
+
+Results and remaining limitations: `docs/CRATER_PROGRESS_2026-12-07.md`.
