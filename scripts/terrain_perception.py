@@ -57,8 +57,10 @@ class RunOutput:
             inference_started = time.monotonic()
             from kinect.crater.learning import predict
             from kinect.crater.runtime import learned_proposals
+            probabilities = (predict(self.crater_model, frame.depth_raw, self.config, result.ground.plane)
+                             if result.ground.status == "VALID" else np.zeros(frame.depth_raw.shape))
             result.metadata["learned_crater_proposals"] = learned_proposals(
-                result, predict(self.crater_model, frame.depth_raw), self.config, self.crater_threshold)
+                result, probabilities, self.config, self.crater_threshold)
             inference_duration = time.monotonic() - inference_started
             result.health["learned_inference_time_s"] = inference_duration
             result.health["processing_output_age_s"] += inference_duration

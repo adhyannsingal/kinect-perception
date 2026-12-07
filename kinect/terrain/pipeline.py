@@ -9,6 +9,7 @@ from .contracts import GroundModel, TerrainResult
 from .depth_quality import calibrated_points, reference_visibility
 from .grid import StationaryHistory, build_grid, cell_indices, observations_from
 from .ground import fit_support
+from .reference import apply_reference_evidence
 
 
 class TerrainPipeline:
@@ -90,6 +91,7 @@ class TerrainPipeline:
                 state, fault = "DEGRADED", f"{self.config.calibration_kind}: physical qualification incomplete"
             residual = points @ model.plane[:3] + model.plane[3] if model.status == "VALID" else np.full(len(points), np.nan)
             grid = build_grid(points, residual, model, self.config, frame.receive_timestamp, reasons)
+            apply_reference_evidence(frame, grid, model, self.config, frame.receive_timestamp)
             if state == "STALE":
                 grid["unknown_reason"][:] = "STALE"
             model.source_sequence_id = frame.sequence_id
