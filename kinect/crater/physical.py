@@ -37,8 +37,12 @@ def measured_truth(config, measurements):
             elif kind=="rectangle":
                 mask = (xl<=x1+margin)&(xl+r>=x0-margin)&(yl<=y1+margin)&(yl+r>=y0-margin)
             elif kind=="ellipse":
-                dx = np.maximum(np.maximum(xl-(x0+x1)/2,(x0+x1)/2-(xl+r)),0)/((x1-x0)/2+margin)
-                dy = np.maximum(np.maximum(yl-(y0+y1)/2,(y0+y1)/2-(yl+r)),0)/((y1-y0)/2+margin)
+                # Expand the CELL by uncertainty before testing intersection.
+                # Inflating the ellipse's two radii by margin does not enclose
+                # its constant-distance boundary for eccentric ellipses. A
+                # square expansion conservatively contains the Euclidean one.
+                dx = np.maximum(np.maximum(xl-margin-(x0+x1)/2,(x0+x1)/2-(xl+r+margin)),0)/((x1-x0)/2)
+                dy = np.maximum(np.maximum(yl-margin-(y0+y1)/2,(y0+y1)/2-(yl+r+margin)),0)/((y1-y0)/2)
                 mask = dx*dx+dy*dy <= 1
             else:
                 raise ValueError("supported hazard shapes: rectangle and ellipse")
@@ -60,7 +64,10 @@ def measured_truth(config, measurements):
 
 def export_truth(session, measurements_path, output):
     from kinect.terrain.session import SessionReplay
-    if Path(output).exists():
+    output = Path(output)
+    if output.suffix != ".npz":
+        raise ValueError("truth output must explicitly end in .npz")
+    if output.exists():
         raise FileExistsError(output)
     replay = SessionReplay(session)
     measurements = json.loads(Path(measurements_path).read_text())

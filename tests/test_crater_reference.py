@@ -1,4 +1,6 @@
 from dataclasses import replace
+from pathlib import Path
+import tempfile
 import unittest
 import numpy as np
 
@@ -87,6 +89,29 @@ class PhysicalTruthTests(unittest.TestCase):
         for edits in (dict(config_id="wrong"),dict(provenance=""),dict(boundary_uncertainty_m=-.01)):
             with self.assertRaises(ValueError):
                 measured_truth(self.config,dict(self.measurements,**edits))
+
+    def test_ellipse_uncertainty_includes_outward_normal_offsets(self):
+        config = replace(self.config,resolution_m=.01)
+        measurements = dict(self.measurements,config_id=config.config_id,boundary_uncertainty_m=.04,
+                            hazards=[dict(kind="ellipse",bounds_xy_m=[1.75,3.05,-.08,.08])])
+        truth = measured_truth(config,measurements)
+        angle = np.linspace(0,2*np.pi,1000,endpoint=False)
+        normal = np.stack((np.cos(angle)/.65,np.sin(angle)/.08),axis=1)
+        normal /= np.linalg.norm(normal,axis=1)[:,None]
+        points = np.stack((2.4+.65*np.cos(angle),.08*np.sin(angle)),axis=1)+.039999*normal
+        cells = np.floor((points-[config.bounds_xy_m[0],config.bounds_xy_m[2]])/config.resolution_m).astype(int)
+        self.assertTrue(np.all(truth["hazard"][cells[:,1],cells[:,0]]))
+
+    def test_truth_export_cannot_append_extension_and_overwrite_existing_file(self):
+        from kinect.crater.physical import export_truth
+        with tempfile.TemporaryDirectory() as tmp:
+            existing = Path(tmp)/"truth.npz"
+            existing.write_bytes(b"independent measurements")
+            with self.assertRaisesRegex(ValueError,"explicitly end"):
+                export_truth("unused-session","unused-measurements",Path(tmp)/"truth")
+            with self.assertRaises(FileExistsError):
+                export_truth("unused-session","unused-measurements",existing)
+            self.assertEqual(existing.read_bytes(),b"independent measurements")
 
 
 if __name__ == "__main__":

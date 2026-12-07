@@ -146,3 +146,16 @@ Next: follow [`CRATER_PHYSICAL_TEST_PROTOCOL.md`](CRATER_PHYSICAL_TEST_PROTOCOL.
 Collect measured real depth at one fixed mount, determine the useful sensing range,
 then fine-tune and evaluate untouched physical sessions. A rover-ready model and
 motion authorization remain pending hardware validation, rover geometry and braking.
+
+## PR review follow-up
+
+Review found that adding uncertainty to both ellipse radii could exclude parts of
+the constant-distance uncertainty boundary for elongated craters. The measured
+truth exporter now expands grid cells before ellipse intersection, conservatively
+including that boundary. It also requires an explicit `.npz` output extension so
+NumPy cannot silently append it and overwrite an existing annotation file.
+
+Both issues have regression tests. The final review run passed **78 tests**, syntax
+compilation and whitespace checks. A fresh 70-scene geometry rerun again produced
+zero false-ground cells. These exporter changes do not change the model checkpoint
+or the recorded synthetic model results. Hardware qualification remains pending.
