@@ -64,13 +64,16 @@ def dashboard(frame, result, *, elevation=False, heartbeat=None):
     lines = [f"{health['state']}: {health.get('fault_reason', '')}",
              f"session={frame.session_id} frame={frame.sequence_id}",
              f"calibration={result.metadata['calibration_id']}",
-             f"age={health.get('source_age_s', 0):.3f}s drops={health.get('dropped_frames', 0)}",
+             f"age={health.get('source_age_s', 0):.3f}s skips={health.get('consumer_skipped_frames', health.get('dropped_frames', 0))}",
              f"valid={result.health['valid_depth_fraction']:.1%} ground={result.ground.status}",
              f"fit p95={result.ground.residual_p95_m:.4f}m coverage={result.ground.support_spatial_coverage:.0%}",
              f"processing={result.health['processing_time_s']:.3f}s grid=" +
                 (f"{1/result.health['grid_publication_interval_s']:.1f}Hz" if result.health.get('grid_publication_interval_s') else "initial"),
              f"bounds={result.metadata['bounds_xy_m']}",
              "e: elevation/evidence | q: exit", "GEOMETRY ONLY; physical qualification pending"]
+    if "capture_state" in health:
+        lines[6] = (f"capture={health['capture_state']} restarts={health.get('capture_restart_count', 0)} "
+                    f"age={health.get('publication_age_s', health.get('source_age_s', 0)):.3f}s")
     for i, line in enumerate(lines):
         cv2.putText(status, line[:60], (5, 17 + i * 18), cv2.FONT_HERSHEY_SIMPLEX, 0.36,
                     (80, 80, 255) if i == 0 and health["state"] != "RUNNING" else (230, 230, 230), 1)

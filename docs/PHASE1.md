@@ -201,3 +201,13 @@ qualified profile; DEGRADED for tentative calibration or rejected support; STALE
 for old/frozen/ended input; ERROR for capture/storage/ordering failure. Historical
 panels are dimmed and marked STALE/HISTORY. Sequence/clock faults and temporal
 mount inconsistency require a new session. A feature-poor frame is not hidden.
+
+
+## Live output and capture reliability
+
+Live runs now keep compact `latest.json` evidence and `health.json` by default.
+Use `--export-detail full --export-every N` only when large point diagnostics need
+archiving. Replay retains full numbered exports. `--no-rgb` disables RGB acquisition
+at the device, and native capture runs in a bounded-retry worker process. See
+[LIVE_RELIABILITY.md](LIVE_RELIABILITY.md) for counters, freshness requirements,
+recorded-scene timings and the hardware endurance/reconnect protocol.

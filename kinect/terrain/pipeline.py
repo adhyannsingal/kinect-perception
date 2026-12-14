@@ -108,7 +108,6 @@ class TerrainPipeline:
             valid = np.zeros(frame.depth_raw.shape, dtype=bool)
             model = GroundModel("INSUFFICIENT_SUPPORT", fault)
             grid, history, observations = {}, None, []
-        duration = time.monotonic() - started
         point_evidence = np.full(len(points), "UNKNOWN", dtype="<U20")
         if grid:
             cells, inside, _ = cell_indices(points, self.config)
@@ -131,6 +130,7 @@ class TerrainPipeline:
                                   clearing_policy="hazards persist until explicit reset/new session") if self.accumulate else None,
             geometry_qualification=self.config.calibration_kind,
             note="observed geometry only; no rover-specific safety classification")
+        duration = time.monotonic() - started
         health = dict(
             state=state, fault_reason=fault, source=frame.source, source_age_s=age,
             age_semantics="receive proxy; transport delay unmeasured" if frame.capture_time_is_receive_proxy else "capture timestamp",

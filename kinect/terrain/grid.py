@@ -63,6 +63,18 @@ def build_grid(points, residuals, model, config, timestamp, reasons):
     order = np.flatnonzero(inside)
     if len(order):
         keys = indices[order, 0] * shape[1] + indices[order, 1]
+        # Unique subcell occupancy is independent of per-cell medians/SVDs.
+        # Batch it once instead of sorting 2-D coordinate pairs twice per cell.
+        s = config.support_subdivisions
+        local = (points[order, :2] - [config.bounds_xy_m[0], config.bounds_xy_m[2]]) / config.resolution_m
+        sub = np.minimum(np.floor((local - indices[order, ::-1]) * s).astype(int), s - 1)
+        encoded = keys * s**2 + sub[:, 1] * s + sub[:, 0]
+        def coverage(codes):
+            return np.bincount(np.unique(codes) // s**2, minlength=shape[0] * shape[1]).reshape(shape) / s**2
+        grid["surface_return_coverage"] = coverage(encoded)
+        if valid_ground:
+            support_all = np.abs(residuals[order]) <= config.ground_distance_m
+            grid["spatial_support_coverage"] = coverage(encoded[support_all])
         order = order[np.argsort(keys, kind="stable")]
         sorted_keys = indices[order, 0] * shape[1] + indices[order, 1]
         splits = np.flatnonzero(np.diff(sorted_keys)) + 1
@@ -75,16 +87,11 @@ def build_grid(points, residuals, model, config, timestamp, reasons):
             grid["elevation_max_m"][cell] = p[:, 2].max()
             grid["return_elevation_m"][cell] = np.median(p[:, 2])
             grid["uncertainty_m"][cell] = uncertainty
-            local = (p[:, :2] - [config.bounds_xy_m[0], config.bounds_xy_m[2]]) / config.resolution_m
-            sub = np.minimum(np.floor((local - [col, row]) * config.support_subdivisions).astype(int),
-                             config.support_subdivisions - 1)
-            grid["surface_return_coverage"][cell] = len(np.unique(sub, axis=0)) / config.support_subdivisions ** 2
             if not valid_ground:
                 continue
             h = residuals[group]
             support = np.abs(h) <= config.ground_distance_m
-            coverage = len(np.unique(sub[support], axis=0)) / config.support_subdivisions ** 2
-            grid["spatial_support_coverage"][cell] = coverage
+            support_coverage = grid["spatial_support_coverage"][cell]
             grid["height_residual_m"][cell] = np.median(h)
             grid["height_residual_min_m"][cell] = h.min()
             grid["height_residual_max_m"][cell] = h.max()
@@ -94,7 +101,7 @@ def build_grid(points, residuals, model, config, timestamp, reasons):
             # Vertical faces can put many returns into one horizontal strip.
             # Require actual span along BOTH ground axes, independent of count.
             span_ok = support.any() and np.all(np.ptp(p[support, :2], axis=0) >= config.resolution_m * config.minimum_support_span_fraction)
-            measured = (support.sum() >= config.minimum_cell_points and coverage >= config.minimum_support_coverage and span_ok)
+            measured = (support.sum() >= config.minimum_cell_points and support_coverage >= config.minimum_support_coverage and span_ok)
             grid["observed_support"][cell] = measured
             grid["unknown_reason"][cell] = "NONE" if measured else "SPARSE_SUPPORT"
             if measured:
