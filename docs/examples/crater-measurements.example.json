@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "config_id": "REPLACE_WITH_RECORDED_PROFILE_CONFIG_ID",
+  "provenance": "REPLACE: fixture ID, measurement sheet, annotator, date, independent review",
+  "boundary_uncertainty_m": 0.01,
+  "hazards": [
+    {"kind": "ellipse", "bounds_xy_m": [2.0, 2.7, -0.35, 0.35]}
+  ],
+  "unsupported": [],
+  "verified_support": [
+    {"kind": "rectangle", "bounds_xy_m": [1.0, 1.8, -0.8, 0.8]}
+  ]
+}

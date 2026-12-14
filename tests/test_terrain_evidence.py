@@ -49,7 +49,9 @@ class TerrainPipelineTests(unittest.TestCase):
     def test_flat_support_and_unknown_outside_view(self):
         result = self.process("flat")
         self.assertEqual(result.ground.status, "VALID")
-        self.assertGreater(result.grid["observed_support"].sum(), 500)
+        self.assertGreater(result.grid["partial_support"].sum(), 500)
+        self.assertGreater(result.grid["observed_support"].sum(), 300)
+        self.assertTrue(np.all(result.grid["reference_support_fraction"][result.grid["observed_support"]] >= 1-1e-9))
         self.assertTrue((result.grid["unknown_reason"] == "OUT_OF_VIEW").any())
         self.assertFalse(result.grid["raised_evidence"].any())
         self.assertFalse(result.grid["negative_evidence"].any())
@@ -91,7 +93,9 @@ class TerrainPipelineTests(unittest.TestCase):
         self.assertFalse(missing.grid["edge_evidence"].any())
         self.assertTrue((missing.grid["unknown_reason"] == "INVALID_DEPTH").any())
         self.assertTrue(edge.grid["edge_evidence"].any())
-        self.assertFalse(edge.grid["negative_evidence"].any())
+        # A measured downward face is below-reference terrain too. These
+        # evidence flags may coexist; they are not mutually exclusive objects.
+        self.assertTrue(edge.grid["negative_evidence"].any())
 
     def test_invalid_only_frame_never_creates_ground_or_crater(self):
         frame = fixture("flat")[0]

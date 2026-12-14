@@ -16,7 +16,9 @@ def area_metrics(grid, truth, resolution_m):
         if value.shape != shape:
             raise ValueError("grid/truth shape mismatch")
         return value
-    detected = field("negative_evidence") | field("edge_evidence")
+    surface_detected = field("negative_evidence") | field("edge_evidence")
+    reference_detected = field("reference_negative_evidence")
+    detected = surface_detected | reference_detected
     any_hazard = detected | field("raised_evidence")
     support = field("observed_support")
     clear = support & ~any_hazard
@@ -36,12 +38,16 @@ def area_metrics(grid, truth, resolution_m):
         for chunk in np.array_split(targets,max(1,(len(targets)+255)//256)):
             distances.extend(np.sqrt(((chunk[:,None]-estimates[None])**2).sum(axis=-1)).min(axis=1)*resolution_m)
     return dict(hazard_area_m2=target_area,
+                measured_surface_hazard_coverage=fraction(surface_detected,hazard),
+                reference_crossing_hazard_coverage=fraction(reference_detected,hazard),
                 detected_hazard_area_m2=float((detected&hazard).sum()*cell_area),
                 hazard_coverage=fraction(detected,hazard),
                 unknown_hazard_fraction=fraction(unknown,hazard),
                 mixed_hazard_fraction=fraction(support&any_hazard,hazard),
                 false_ground_area_m2=float(false_ground.sum()*cell_area),
                 false_ground_fraction=fraction(clear,unsupported),
+                blocked_hazard_fraction=fraction(~clear,hazard),
+                blocked_unsupported_fraction=fraction(~clear,unsupported),
                 useful_support_fraction=fraction(clear,support_truth),
                 false_alert_area_m2=float((detected&~hazard).sum()*cell_area),
                 # Complete boundary coverage is not a visible-rim localization error.

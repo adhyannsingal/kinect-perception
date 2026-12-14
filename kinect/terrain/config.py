@@ -58,7 +58,7 @@ class TerrainConfig:
     support_subdivisions: int = 2
     minimum_cell_points: int = 3
     raised_threshold_m: float = 0.06
-    depression_threshold_m: float = 0.06
+    depression_threshold_m: float = 0.03
     edge_threshold_m: float = 0.08
     negative_context_radius_m: float = 0.4
     maximum_input_age_s: float = 0.5

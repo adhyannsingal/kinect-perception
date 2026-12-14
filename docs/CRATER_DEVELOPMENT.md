@@ -1,5 +1,10 @@
 # Crater detection: implementation and data plan
 
+**December 7 update:** see `CRATER_PROGRESS_2026-12-07.md` for the revised reference
+evidence, conservative support and v3 neural model. The original algorithm/model
+description below records the December 2 baseline. Use
+`CRATER_PHYSICAL_TEST_PROTOCOL.md` for the next hardware session.
+
 December 2, 2026. Source: [crater test plan](CRATER_DETECTION_PLAN.md),
 retrieved from `origin/docs/crater-detection-test-plan`. The user's subsequent
 request explicitly adds neural-network implementation to that document's
