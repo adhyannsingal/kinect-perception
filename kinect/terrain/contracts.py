@@ -1,6 +1,6 @@
 """Frame/output contracts; exported NaNs become JSON null, never fake zeros."""
 
-from dataclasses import asdict, dataclass, is_dataclass
+from dataclasses import asdict, dataclass, fields, is_dataclass
 import json
 from pathlib import Path
 
@@ -11,6 +11,14 @@ def serializable(value):
     if is_dataclass(value):
         return serializable(asdict(value))
     if isinstance(value, np.ndarray):
+        if value.dtype.kind in "biuUS":
+            return value.tolist()
+        if value.dtype.kind == "f":
+            if np.isfinite(value).all():
+                return value.tolist()
+            nullable = value.astype(object)
+            nullable[~np.isfinite(value)] = None
+            return nullable.tolist()
         return serializable(value.tolist())
     if isinstance(value, np.generic):
         return serializable(value.item())
@@ -23,8 +31,15 @@ def serializable(value):
     return value
 
 
-def write_json(path, value):
-    Path(path).write_text(json.dumps(serializable(value), indent=2, allow_nan=False) + "\n")
+def write_json(path, value, *, indent=2):
+    path = Path(path)
+    text = json.dumps(serializable(value), indent=indent, allow_nan=False) + "\n"
+    temporary = path.with_name(path.name + ".partial")
+    try:
+        temporary.write_text(text)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 @dataclass
@@ -108,8 +123,22 @@ class TerrainResult:
     point_residual_m: np.ndarray
     depth_valid_mask: np.ndarray
 
-    def export(self, path):
-        payload = asdict(self)
+    def export(self, path, *, detail="full"):
+        if detail not in ("full", "grid"):
+            raise ValueError("export detail must be full or grid")
+        if detail == "full":
+            payload = asdict(self)
+        else:
+            # Do not deepcopy or serialize full-resolution diagnostic arrays on
+            # the live path. All measurement/evidence grids remain unchanged.
+            omitted_metadata = {"point_pixels_vu", "point_evidence"}
+            payload = dict(
+                metadata={k: v for k, v in self.metadata.items() if k not in omitted_metadata},
+                health=self.health, grid=self.grid, observations=self.observations,
+                ground={f.name: getattr(self.ground, f.name) for f in fields(self.ground)
+                        if f.name != "support_indices"},
+                export_detail="grid", omitted_fields=["points_test_ground", "point_residual_m",
+                    "depth_valid_mask", "metadata.point_pixels_vu", "metadata.point_evidence", "ground.support_indices"])
         payload["ground"]["unit_normal"] = self.ground.plane[:3] if self.ground.plane is not None else None
         payload["ground"]["plane_offset"] = self.ground.plane[3] if self.ground.plane is not None else None
-        write_json(path, payload)
+        write_json(path, payload, indent=None if detail == "grid" else 2)
